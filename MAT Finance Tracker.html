@@ -1,0 +1,1527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>MAT Finance Tracker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+  :root {
+    --green-dark: #1A5276;
+    --green-mid: #1E8449;
+    --green-light: #D5F5E3;
+    --amber: #F39C12;
+    --amber-light: #FDEBD0;
+    --red: #C0392B;
+    --red-light: #FADBD8;
+    --blue: #1F618D;
+    --blue-light: #D6EAF8;
+    --grey-dark: #2C3E50;
+    --grey-mid: #7F8C8D;
+    --grey-light: #F2F3F4;
+    --white: #FFFFFF;
+    --border: #BDC3C7;
+    --text: #2C3E50;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #ECEFF1; color: var(--text); font-size: 14px; }
+
+  /* HEADER */
+  .app-header {
+    background: var(--green-dark);
+    color: white;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+  .app-header h1 { font-size: 16px; font-weight: bold; letter-spacing: 0.5px; }
+  .app-header .sub { font-size: 10px; color: #BDC3C7; margin-top: 2px; }
+  .header-actions { display: flex; gap: 8px; }
+  .btn-icon { background: rgba(255,255,255,0.15); border: none; color: white; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+  .btn-icon:hover { background: rgba(255,255,255,0.25); }
+
+  /* TABS */
+  .tabs { display: flex; background: var(--grey-dark); overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .tab { flex: 1; min-width: 60px; padding: 10px 4px; text-align: center; cursor: pointer; color: #BDC3C7; font-size: 11px; border-bottom: 3px solid transparent; transition: all 0.2s; white-space: nowrap; }
+  .tab.active { color: white; border-bottom-color: var(--green-mid); background: rgba(30,132,73,0.15); }
+  .tab:hover { color: white; }
+  .tab-icon { font-size: 16px; display: block; margin-bottom: 2px; }
+
+  /* PANELS */
+  .panel { display: none; padding: 12px; max-width: 800px; margin: 0 auto; }
+  .panel.active { display: block; }
+
+  /* CARDS */
+  .card { background: white; border-radius: 10px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+  .card-title { font-size: 11px; font-weight: bold; color: var(--grey-mid); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+
+  /* KPI GRID */
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .kpi-card { border-radius: 10px; padding: 12px; color: white; box-shadow: 0 2px 6px rgba(0,0,0,0.15); }
+  .kpi-card.full { grid-column: 1 / -1; }
+  .kpi-label { font-size: 10px; font-weight: bold; letter-spacing: 0.5px; opacity: 0.85; margin-bottom: 4px; }
+  .kpi-value { font-size: 20px; font-weight: bold; }
+  .kpi-sub { font-size: 10px; opacity: 0.75; margin-top: 2px; }
+  .kpi-green { background: linear-gradient(135deg, var(--green-mid), #196F3D); }
+  .kpi-red { background: linear-gradient(135deg, var(--red), #922B21); }
+  .kpi-blue { background: linear-gradient(135deg, var(--blue), #154360); }
+  .kpi-amber { background: linear-gradient(135deg, var(--amber), #D68910); }
+  .kpi-dark { background: linear-gradient(135deg, var(--grey-dark), #17202A); }
+
+  /* FORMS */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .form-group { display: flex; flex-direction: column; gap: 4px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-group label { font-size: 11px; font-weight: bold; color: var(--grey-mid); }
+  .form-group input, .form-group select, .form-group textarea {
+    border: 1.5px solid var(--border); border-radius: 6px; padding: 8px 10px;
+    font-size: 13px; color: var(--text); background: white; width: 100%;
+  }
+  .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--green-mid); }
+  .btn { padding: 11px 16px; border: none; border-radius: 8px; font-size: 13px; font-weight: bold; cursor: pointer; transition: opacity 0.2s; text-align: center; white-space: nowrap; }
+  .btn:hover { opacity: 0.88; }
+  .btn-primary { background: var(--green-mid); color: white; }
+  .btn-danger { background: var(--red); color: white; padding: 5px 10px; font-size: 11px; border-radius: 4px; }
+  .btn-amber { background: var(--amber); color: white; }
+  .btn-export { background: var(--blue); color: white; }
+  /* Button rows: evenly spaced grid — all buttons same height, stretch to fill */
+  .btn-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 12px; }
+  .btn-row .btn { width: 100%; }
+  /* 2-col and 3-col explicit grids */
+  .btn-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .btn-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .btn-row-2 .btn, .btn-row-3 .btn { width: 100%; }
+  @media (max-width: 420px) {
+    .btn-row-3 { grid-template-columns: 1fr 1fr; }
+    .btn-row-3 .btn:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  }
+
+  /* TABLES */
+  .table-wrap { overflow-x: auto; border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; min-width: 400px; }
+  thead th { background: var(--green-dark); color: white; padding: 8px 10px; font-size: 11px; text-align: left; white-space: nowrap; }
+  tbody tr:nth-child(even) { background: var(--grey-light); }
+  tbody tr:hover { background: #E8F8F0; }
+  tbody td { padding: 7px 10px; font-size: 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  .amount { text-align: right; font-weight: bold; font-variant-numeric: tabular-nums; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 10px; font-weight: bold; }
+  .badge-green { background: var(--green-light); color: var(--green-mid); }
+  .badge-red { background: var(--red-light); color: var(--red); }
+  .badge-amber { background: var(--amber-light); color: #9A6000; }
+  .badge-blue { background: var(--blue-light); color: var(--blue); }
+
+  /* SERVICE CHART */
+  .svc-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .svc-name { width: 110px; font-size: 12px; flex-shrink: 0; }
+  .svc-bar-wrap { flex: 1; background: var(--grey-light); border-radius: 4px; height: 14px; }
+  .svc-bar { height: 14px; border-radius: 4px; background: var(--green-mid); transition: width 0.4s; }
+  .svc-amount { width: 90px; text-align: right; font-size: 12px; font-weight: bold; color: var(--green-mid); }
+
+  /* SUMMARY SECTION */
+  .summary-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px solid var(--grey-light); font-size: 13px; }
+  .summary-row:last-child { border-bottom: none; font-weight: bold; font-size: 14px; }
+  .summary-row.positive .val { color: var(--green-mid); }
+  .summary-row.negative .val { color: var(--red); }
+  .summary-row.neutral .val { color: var(--blue); }
+
+  /* MONTH SELECTOR */
+  .month-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .month-bar label { font-size: 12px; font-weight: bold; color: var(--grey-mid); }
+  .month-bar input[type=month] { border: 1.5px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 13px; }
+
+  /* EMPTY STATE */
+  .empty { text-align: center; padding: 32px 16px; color: var(--grey-mid); }
+  .empty .empty-icon { font-size: 36px; margin-bottom: 8px; }
+  .empty p { font-size: 13px; }
+
+  /* TOAST */
+  #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--grey-dark); color: white; padding: 10px 20px; border-radius: 20px; font-size: 13px; z-index: 999; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.3); }
+
+  /* MODAL */
+  .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; align-items: center; justify-content: center; padding: 16px; }
+  .modal-backdrop.open { display: flex; }
+  .modal { background: white; border-radius: 12px; padding: 20px; width: 100%; max-width: 420px; max-height: 80vh; overflow-y: auto; }
+  .modal h3 { margin-bottom: 14px; color: var(--green-dark); }
+  .modal-actions { display: flex; gap: 8px; margin-top: 14px; justify-content: flex-end; }
+
+  /* RATIO BARS */
+  .ratio-item { margin-bottom: 10px; }
+  .ratio-header { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 3px; }
+  .ratio-bar-wrap { background: var(--grey-light); border-radius: 4px; height: 10px; }
+  .ratio-bar { height: 10px; border-radius: 4px; transition: width 0.4s; }
+
+  @media (max-width: 380px) {
+    .kpi-value { font-size: 17px; }
+    .form-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="app-header">
+  <div>
+    <div class="app-header h1" style="font-size:16px;font-weight:bold;">📱 MAT Finance Tracker</div>
+    <div class="sub" id="header-date">Mobile Auto Tech — Loading...</div>
+  </div>
+  <div class="header-actions">
+    <button class="btn-icon" onclick="exportData()" title="Save all data">💾 Save</button>
+    <button class="btn-icon" onclick="document.getElementById('importFile').click()" title="Load data">📂 Load</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="showTab('dashboard')"><span class="tab-icon">📊</span>Dashboard</div>
+  <div class="tab" onclick="showTab('transactions')"><span class="tab-icon">📋</span>Daily Log</div>
+  <div class="tab" onclick="showTab('invoices')"><span class="tab-icon">🧾</span>Invoices</div>
+  <div class="tab" onclick="showTab('petty')"><span class="tab-icon">💵</span>Petty Cash</div>
+  <div class="tab" onclick="showTab('staff')"><span class="tab-icon">👷</span>Staff</div>
+</div>
+
+<div id="toast"></div>
+
+<!-- ═══════════════════════════════════════════════════════ DASHBOARD ═══ -->
+<div id="panel-dashboard" class="panel active">
+
+  <div class="month-bar">
+    <label>Month:</label>
+    <input type="month" id="dash-month" onchange="renderDashboard()">
+    <button class="btn btn-primary" style="font-size:12px;padding:6px 12px" onclick="renderDashboard()">Refresh</button>
+  </div>
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid">
+    <div class="kpi-card kpi-green">
+      <div class="kpi-label">TOTAL REVENUE</div>
+      <div class="kpi-value" id="kpi-revenue">KES 0</div>
+      <div class="kpi-sub" id="kpi-revenue-sub">0 transactions</div>
+    </div>
+    <div class="kpi-card kpi-red">
+      <div class="kpi-label">TOTAL EXPENSES</div>
+      <div class="kpi-value" id="kpi-expenses">KES 0</div>
+      <div class="kpi-sub" id="kpi-expenses-sub">Parts + Opex</div>
+    </div>
+    <div class="kpi-card kpi-blue">
+      <div class="kpi-label">NET PROFIT</div>
+      <div class="kpi-value" id="kpi-net">KES 0</div>
+      <div class="kpi-sub" id="kpi-net-sub">Revenue − Expenses</div>
+    </div>
+    <div class="kpi-card kpi-amber">
+      <div class="kpi-label">OUTSTANDING</div>
+      <div class="kpi-value" id="kpi-outstanding">KES 0</div>
+      <div class="kpi-sub" id="kpi-outstanding-sub">Unpaid invoices</div>
+    </div>
+    <div class="kpi-card kpi-dark full">
+      <div class="kpi-label">PETTY CASH BALANCE</div>
+      <div class="kpi-value" id="kpi-petty">KES 0</div>
+      <div class="kpi-sub" id="kpi-petty-sub">Opening float + in − out</div>
+    </div>
+  </div>
+
+  <!-- P&L Summary -->
+  <div class="card">
+    <div class="card-title">📈 P&L Summary</div>
+    <div class="summary-row positive"><span>Revenue Collected</span><span class="val" id="pl-revenue">KES 0</span></div>
+    <div class="summary-row negative"><span>Parts Cost</span><span class="val" id="pl-parts">KES 0</span></div>
+    <div class="summary-row neutral"><span>Gross Profit</span><span class="val" id="pl-gross">KES 0</span></div>
+    <div class="summary-row negative"><span>Operating Expenses</span><span class="val" id="pl-opex">KES 0</span></div>
+    <div class="summary-row negative"><span>Staff Wages</span><span class="val" id="pl-wages">KES 0</span></div>
+    <div class="summary-row"><span>NET PROFIT</span><span class="val" id="pl-net">KES 0</span></div>
+  </div>
+
+  <!-- Key Ratios -->
+  <div class="card">
+    <div class="card-title">📐 Key Ratios</div>
+    <div class="ratio-item">
+      <div class="ratio-header"><span>Gross Margin</span><span id="ratio-gm">0%</span></div>
+      <div class="ratio-bar-wrap"><div class="ratio-bar" id="bar-gm" style="width:0%;background:var(--green-mid)"></div></div>
+      <div style="font-size:10px;color:var(--grey-mid);margin-top:2px">Target: &gt;60%</div>
+    </div>
+    <div class="ratio-item">
+      <div class="ratio-header"><span>Parts-to-Revenue</span><span id="ratio-ptr">0%</span></div>
+      <div class="ratio-bar-wrap"><div class="ratio-bar" id="bar-ptr" style="width:0%;background:var(--amber)"></div></div>
+      <div style="font-size:10px;color:var(--grey-mid);margin-top:2px">Target: &lt;35%</div>
+    </div>
+    <div class="ratio-item">
+      <div class="ratio-header"><span>Expense Ratio</span><span id="ratio-expr">0%</span></div>
+      <div class="ratio-bar-wrap"><div class="ratio-bar" id="bar-expr" style="width:0%;background:var(--red)"></div></div>
+      <div style="font-size:10px;color:var(--grey-mid);margin-top:2px">Target: &lt;30%</div>
+    </div>
+  </div>
+
+  <!-- Revenue by Service -->
+  <div class="card">
+    <div class="card-title">🔧 Revenue by Service</div>
+    <div id="svc-breakdown"></div>
+  </div>
+
+  <!-- Reports Card -->
+  <div class="card">
+    <div class="card-title">📤 Reports & Export</div>
+    <div class="btn-row-2">
+      <button class="btn btn-primary" onclick="viewPDFReport('monthly')">👁 Monthly PDF</button>
+      <button class="btn btn-primary" style="background:var(--blue)" onclick="viewPDFReport('weekly')">👁 Weekly PDF</button>
+    </div>
+    <div class="btn-row-2" style="margin-top:8px">
+      <button class="btn btn-export" onclick="exportReport()">📥 Export CSV</button>
+      <button class="btn btn-export" onclick="exportData()">💾 Save JSON</button>
+    </div>
+  </div>
+</div>
+
+<!-- PDF VIEWER MODAL -->
+<div class="modal-backdrop" id="pdf-modal">
+  <div class="modal" style="max-width:480px">
+    <h3 id="pdf-modal-title">📄 Financial Report</h3>
+    <div id="pdf-preview" style="background:var(--grey-light);border-radius:8px;padding:14px;font-size:12px;line-height:1.7;max-height:60vh;overflow-y:auto;font-family:monospace"></div>
+    <div class="modal-actions">
+      <button class="btn btn-export" onclick="downloadCurrentPDF()">📥 Download PDF</button>
+      <button class="btn" style="background:var(--grey-mid);color:white" onclick="document.getElementById('pdf-modal').classList.remove('open')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ TRANSACTIONS ═══ -->
+<div id="panel-transactions" class="panel">
+
+  <!-- Add Form -->
+  <div class="card">
+    <div class="card-title">➕ Add Transaction</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="tx-date">
+      </div>
+      <div class="form-group">
+        <label>Amount (KES)</label>
+        <input type="number" id="tx-amount" placeholder="0" min="0">
+      </div>
+      <div class="form-group full">
+        <label>Description</label>
+        <input type="text" id="tx-desc" placeholder="e.g. Oil change – Toyota Vitz">
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <select id="tx-cat">
+          <option value="Revenue">Revenue</option>
+          <option value="Expense">Expense</option>
+          <option value="Parts">Parts</option>
+          <option value="Wages">Wages</option>
+          <option value="Petty Cash">Petty Cash</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Payment Mode</label>
+        <select id="tx-mode">
+          <option value="M-Pesa">M-Pesa</option>
+          <option value="Cash">Cash</option>
+          <option value="Bank Transfer">Bank Transfer</option>
+          <option value="Credit">Credit</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>Service Type (for Revenue)</label>
+        <select id="tx-svc">
+          <option value="">— Select —</option>
+          <option value="Full Service">Full Service</option>
+          <option value="Oil Change">Oil Change</option>
+          <option value="Alignment">Alignment</option>
+          <option value="Balancing">Balancing</option>
+          <option value="Tyre Change">Tyre Change</option>
+          <option value="Puncture Repair">Puncture Repair</option>
+          <option value="Suspension">Suspension</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>Notes</label>
+        <input type="text" id="tx-notes" placeholder="Optional notes">
+      </div>
+    </div>
+    <div class="btn-row-2">
+      <button class="btn btn-primary" onclick="addTransaction()">Add Transaction</button>
+      <button class="btn btn-export" onclick="exportCSV('transactions')">📥 Export CSV</button>
+    </div>
+  </div>
+
+  <!-- Filter -->
+  <div class="card" style="padding:10px 14px">
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <label style="font-size:11px;font-weight:bold;color:var(--grey-mid)">Filter:</label>
+      <input type="month" id="tx-filter-month" onchange="renderTransactions()" style="border:1.5px solid var(--border);border-radius:6px;padding:5px 8px;font-size:12px">
+      <select id="tx-filter-cat" onchange="renderTransactions()" style="border:1.5px solid var(--border);border-radius:6px;padding:5px 8px;font-size:12px">
+        <option value="">All Categories</option>
+        <option value="Revenue">Revenue</option>
+        <option value="Expense">Expense</option>
+        <option value="Parts">Parts</option>
+        <option value="Wages">Wages</option>
+        <option value="Petty Cash">Petty Cash</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="card" style="padding:0;overflow:hidden">
+    <div class="table-wrap">
+      <table id="tx-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Description</th>
+            <th>Category</th>
+            <th>Mode</th>
+            <th>Service</th>
+            <th>Amount</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tx-body"></tbody>
+      </table>
+    </div>
+    <div id="tx-empty" class="empty" style="display:none">
+      <div class="empty-icon">📋</div>
+      <p>No transactions yet. Add one above.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ INVOICES ═══ -->
+<div id="panel-invoices" class="panel">
+
+  <!-- Add Invoice Form -->
+  <div class="card">
+    <div class="card-title">➕ Add Invoice</div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Customer Name</label>
+        <input type="text" id="inv-customer" placeholder="e.g. John Mwangi">
+      </div>
+      <div class="form-group">
+        <label>Service</label>
+        <select id="inv-svc">
+          <option value="Full Service">Full Service</option>
+          <option value="Oil Change">Oil Change</option>
+          <option value="Alignment">Alignment</option>
+          <option value="Balancing">Balancing</option>
+          <option value="Tyre Change">Tyre Change</option>
+          <option value="Puncture Repair">Puncture Repair</option>
+          <option value="Suspension">Suspension</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Amount (KES)</label>
+        <input type="number" id="inv-amount" placeholder="0" min="0">
+      </div>
+      <div class="form-group">
+        <label>Invoice Date</label>
+        <input type="date" id="inv-date">
+      </div>
+      <div class="form-group">
+        <label>Due Date</label>
+        <input type="date" id="inv-due">
+      </div>
+      <div class="form-group full">
+        <label>Notes</label>
+        <input type="text" id="inv-notes" placeholder="Optional">
+      </div>
+    </div>
+    <div class="btn-row-2">
+      <button class="btn btn-primary" onclick="addInvoice()">Add Invoice</button>
+      <button class="btn btn-export" onclick="exportCSV('invoices')">📥 Export CSV</button>
+    </div>
+  </div>
+
+  <!-- Outstanding Summary -->
+  <div class="card" style="background:var(--amber-light);border:1.5px solid var(--amber)">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div style="font-size:11px;font-weight:bold;color:#9A6000">TOTAL OUTSTANDING</div>
+        <div style="font-size:22px;font-weight:bold;color:var(--amber)" id="inv-total-outstanding">KES 0</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:11px;color:#9A6000" id="inv-count-unpaid">0 unpaid invoices</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="padding:0;overflow:hidden">
+    <div class="table-wrap">
+      <table id="inv-table">
+        <thead>
+          <tr>
+            <th>Customer</th>
+            <th>Service</th>
+            <th>Amount</th>
+            <th>Due</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="inv-body"></tbody>
+      </table>
+    </div>
+    <div id="inv-empty" class="empty" style="display:none">
+      <div class="empty-icon">🧾</div>
+      <p>No invoices yet.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════ PETTY CASH ═══ -->
+<div id="panel-petty" class="panel">
+
+  <!-- Float Setting -->
+  <div class="card" style="background:var(--blue-light);border:1.5px solid var(--blue)">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <div>
+        <div style="font-size:11px;font-weight:bold;color:var(--blue)">OPENING FLOAT</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+          <span style="font-size:12px">KES</span>
+          <input type="number" id="petty-float" value="5000" style="border:1.5px solid var(--blue);border-radius:6px;padding:4px 8px;font-size:14px;font-weight:bold;width:100px" onchange="saveFloat()">
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:11px;font-weight:bold;color:var(--green-mid)">BALANCE</div>
+        <div style="font-size:22px;font-weight:bold;color:var(--green-mid)" id="petty-balance">KES 0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Petty Cash Form -->
+  <div class="card">
+    <div class="card-title">➕ Log Petty Cash</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="pc-date">
+      </div>
+      <div class="form-group">
+        <label>Amount (KES)</label>
+        <input type="number" id="pc-amount" placeholder="0" min="0">
+      </div>
+      <div class="form-group full">
+        <label>Description</label>
+        <input type="text" id="pc-desc" placeholder="e.g. Cleaning supplies">
+      </div>
+      <div class="form-group">
+        <label>In / Out</label>
+        <select id="pc-inout">
+          <option value="Out">Out (Expense)</option>
+          <option value="In">In (Replenishment)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Receipt #</label>
+        <input type="text" id="pc-receipt" placeholder="RCP-001">
+      </div>
+      <div class="form-group full">
+        <label>Approved By</label>
+        <input type="text" id="pc-approved" placeholder="e.g. Mahfudh">
+      </div>
+    </div>
+    <div class="btn-row-3">
+      <button class="btn btn-primary" onclick="addPettyCash()">Add Entry</button>
+      <button class="btn btn-export" onclick="exportCSV('petty')">📥 Export CSV</button>
+      <button class="btn btn-primary" style="background:var(--blue)" onclick="viewPettyCashPDF()">👁 View PDF</button>
+    </div>
+  </div>
+
+  <div class="card" style="padding:0;overflow:hidden">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Date</th><th>Description</th><th>In/Out</th><th>Amount</th><th>Receipt</th><th>By</th><th></th></tr>
+        </thead>
+        <tbody id="pc-body"></tbody>
+      </table>
+    </div>
+    <div id="pc-empty" class="empty" style="display:none">
+      <div class="empty-icon">💵</div>
+      <p>No petty cash entries yet.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ STAFF ═══ -->
+<div id="panel-staff" class="panel">
+
+  <!-- Add Staff -->
+  <div class="card">
+    <div class="card-title">➕ Add / Update Staff</div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Staff Name</label>
+        <input type="text" id="staff-name" placeholder="e.g. Asford">
+      </div>
+      <div class="form-group full">
+        <label>Role</label>
+        <input type="text" id="staff-role" placeholder="e.g. Field Technician">
+      </div>
+      <div class="form-group">
+        <label>Basic Salary (KES)</label>
+        <input type="number" id="staff-salary" placeholder="0" min="0">
+      </div>
+      <div class="form-group">
+        <label>NSSF (KES)</label>
+        <input type="number" id="staff-nssf" placeholder="200" min="0">
+      </div>
+      <div class="form-group">
+        <label>NHIF/SHA (KES)</label>
+        <input type="number" id="staff-nhif" placeholder="500" min="0">
+      </div>
+      <div class="form-group">
+        <label>Month</label>
+        <input type="month" id="staff-month">
+      </div>
+    </div>
+    <div class="btn-row" style="margin-top:12px">
+      <button class="btn btn-primary" onclick="addStaff()">Save Staff Record</button>
+    </div>
+  </div>
+
+  <!-- Staff Table -->
+  <div class="card" style="padding:0;overflow:hidden">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Name</th><th>Role</th><th>Month</th><th>Salary</th><th>NSSF</th><th>NHIF</th><th>Advances</th><th>Net Pay</th><th></th></tr>
+        </thead>
+        <tbody id="staff-body"></tbody>
+      </table>
+    </div>
+    <div id="staff-empty" class="empty" style="display:none">
+      <div class="empty-icon">👷</div>
+      <p>No staff records yet.</p>
+    </div>
+  </div>
+
+  <!-- Advances Log -->
+  <div class="card">
+    <div class="card-title">💸 Log Advance</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="adv-date">
+      </div>
+      <div class="form-group">
+        <label>Staff Name</label>
+        <input type="text" id="adv-name" placeholder="e.g. Asford">
+      </div>
+      <div class="form-group">
+        <label>Amount (KES)</label>
+        <input type="number" id="adv-amount" placeholder="0" min="0">
+      </div>
+      <div class="form-group">
+        <label>Deduct From</label>
+        <input type="month" id="adv-month">
+      </div>
+      <div class="form-group full">
+        <label>Reason</label>
+        <input type="text" id="adv-reason" placeholder="Reason for advance">
+      </div>
+    </div>
+    <div class="btn-row-2">
+      <button class="btn btn-amber" onclick="addAdvance()">Log Advance</button>
+      <button class="btn btn-export" onclick="exportCSV('staff')">📥 Export CSV</button>
+    </div>
+  </div>
+
+  <!-- Advances Table -->
+  <div class="card" style="padding:0;overflow:hidden">
+    <div style="padding:10px 14px;font-size:11px;font-weight:bold;color:var(--grey-mid);background:var(--amber-light)">ADVANCES LOG</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Date</th><th>Name</th><th>Amount</th><th>Deduct Month</th><th>Reason</th><th></th></tr>
+        </thead>
+        <tbody id="adv-body"></tbody>
+      </table>
+    </div>
+    <div id="adv-empty" class="empty" style="display:none">
+      <div class="empty-icon">💸</div>
+      <p>No advances recorded.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════════════════
+// DATA STORE
+// ══════════════════════════════════════════════════════════════════════════════
+let db = {
+  transactions: [],
+  invoices: [],
+  pettyCash: [],
+  staff: [],
+  advances: [],
+  pettyCashFloat: 5000
+};
+
+// ── UTILITIES ─────────────────────────────────────────────────────────────────
+const fmt = n => 'KES ' + (isNaN(n) ? '0' : Number(n).toLocaleString('en-KE', {minimumFractionDigits:0,maximumFractionDigits:0}));
+const today = () => new Date().toISOString().slice(0,10);
+const thisMonth = () => new Date().toISOString().slice(0,7);
+const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+
+function toast(msg, dur=2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', dur);
+}
+
+function showTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'transactions') renderTransactions();
+  if (name === 'invoices') renderInvoices();
+  if (name === 'petty') renderPetty();
+  if (name === 'staff') renderStaff();
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('tx-date').value = today();
+  document.getElementById('inv-date').value = today();
+  document.getElementById('inv-due').value = today();
+  document.getElementById('pc-date').value = today();
+  document.getElementById('adv-date').value = today();
+  document.getElementById('dash-month').value = thisMonth();
+  document.getElementById('tx-filter-month').value = thisMonth();
+  document.getElementById('staff-month').value = thisMonth();
+  document.getElementById('adv-month').value = thisMonth();
+  document.getElementById('header-date').textContent = 'Mobile Auto Tech — ' + new Date().toLocaleDateString('en-KE',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+  renderDashboard();
+  renderTransactions();
+  renderInvoices();
+  renderPetty();
+  renderStaff();
+});
+
+// ══════════════════════════════════════════════════════════════════════════════
+// TRANSACTIONS
+// ══════════════════════════════════════════════════════════════════════════════
+function addTransaction() {
+  const date = document.getElementById('tx-date').value;
+  const amount = parseFloat(document.getElementById('tx-amount').value);
+  const desc = document.getElementById('tx-desc').value.trim();
+  const cat = document.getElementById('tx-cat').value;
+  const mode = document.getElementById('tx-mode').value;
+  const svc = document.getElementById('tx-svc').value;
+  const notes = document.getElementById('tx-notes').value.trim();
+
+  if (!date || !amount || !desc) { toast('⚠️ Please fill Date, Amount, and Description'); return; }
+
+  db.transactions.unshift({ id: id(), date, amount, desc, cat, mode, svc, notes });
+  document.getElementById('tx-amount').value = '';
+  document.getElementById('tx-desc').value = '';
+  document.getElementById('tx-notes').value = '';
+  renderTransactions();
+  renderDashboard();
+  toast('✅ Transaction added');
+}
+
+function renderTransactions() {
+  const month = document.getElementById('tx-filter-month').value;
+  const catF = document.getElementById('tx-filter-cat').value;
+  let rows = db.transactions.filter(t => {
+    const mMatch = !month || t.date.startsWith(month);
+    const cMatch = !catF || t.cat === catF;
+    return mMatch && cMatch;
+  });
+
+  const body = document.getElementById('tx-body');
+  if (rows.length === 0) {
+    body.innerHTML = '';
+    document.getElementById('tx-empty').style.display = 'block';
+    return;
+  }
+  document.getElementById('tx-empty').style.display = 'none';
+
+  const catColors = { Revenue:'badge-green', Expense:'badge-red', Parts:'badge-amber', Wages:'badge-blue', 'Petty Cash':'badge-dark' };
+  body.innerHTML = rows.map(t => `
+    <tr>
+      <td>${t.date}</td>
+      <td>${t.desc}${t.notes ? '<br><span style="font-size:10px;color:var(--grey-mid)">' + t.notes + '</span>' : ''}</td>
+      <td><span class="badge ${catColors[t.cat]||''}">${t.cat}</span></td>
+      <td>${t.mode}</td>
+      <td style="font-size:11px">${t.svc||'—'}</td>
+      <td class="amount" style="color:${t.cat==='Revenue'?'var(--green-mid)':'var(--red)'}">${fmt(t.amount)}</td>
+      <td><button class="btn btn-danger" onclick="deleteTx('${t.id}')">✕</button></td>
+    </tr>
+  `).join('');
+}
+
+function deleteTx(tid) {
+  if (!confirm('Delete this transaction?')) return;
+  db.transactions = db.transactions.filter(t => t.id !== tid);
+  renderTransactions(); renderDashboard();
+  toast('🗑 Deleted');
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// INVOICES
+// ══════════════════════════════════════════════════════════════════════════════
+function addInvoice() {
+  const customer = document.getElementById('inv-customer').value.trim();
+  const svc = document.getElementById('inv-svc').value;
+  const amount = parseFloat(document.getElementById('inv-amount').value);
+  const date = document.getElementById('inv-date').value;
+  const due = document.getElementById('inv-due').value;
+  const notes = document.getElementById('inv-notes').value.trim();
+
+  if (!customer || !amount || !date) { toast('⚠️ Please fill Customer, Amount, and Date'); return; }
+
+  db.invoices.unshift({ id: id(), customer, svc, amount, date, due, notes, status: 'Unpaid' });
+  document.getElementById('inv-customer').value = '';
+  document.getElementById('inv-amount').value = '';
+  document.getElementById('inv-notes').value = '';
+  renderInvoices(); renderDashboard();
+  toast('✅ Invoice added');
+}
+
+function markPaid(iid) {
+  const inv = db.invoices.find(i => i.id === iid);
+  if (inv) { inv.status = inv.status === 'Paid' ? 'Unpaid' : 'Paid'; renderInvoices(); renderDashboard(); }
+}
+
+function deleteInv(iid) {
+  if (!confirm('Delete this invoice?')) return;
+  db.invoices = db.invoices.filter(i => i.id !== iid);
+  renderInvoices(); renderDashboard();
+  toast('🗑 Deleted');
+}
+
+function renderInvoices() {
+  const rows = db.invoices;
+  const totalOut = rows.filter(i => i.status === 'Unpaid').reduce((s,i) => s + i.amount, 0);
+  const unpaidCount = rows.filter(i => i.status === 'Unpaid').length;
+  document.getElementById('inv-total-outstanding').textContent = fmt(totalOut);
+  document.getElementById('inv-count-unpaid').textContent = unpaidCount + ' unpaid invoice' + (unpaidCount !== 1 ? 's' : '');
+
+  const body = document.getElementById('inv-body');
+  if (rows.length === 0) {
+    body.innerHTML = '';
+    document.getElementById('inv-empty').style.display = 'block';
+    return;
+  }
+  document.getElementById('inv-empty').style.display = 'none';
+
+  const todayStr = today();
+  body.innerHTML = rows.map(i => {
+    const overdue = i.status === 'Unpaid' && i.due && i.due < todayStr;
+    return `<tr style="background:${i.status==='Paid'?'var(--green-light)':overdue?'var(--red-light)':''}">
+      <td>${i.customer}</td>
+      <td style="font-size:11px">${i.svc}</td>
+      <td class="amount">${fmt(i.amount)}</td>
+      <td style="font-size:11px">${i.due||'—'}${overdue?'<br><span style="color:var(--red);font-size:10px;font-weight:bold">OVERDUE</span>':''}</td>
+      <td><button onclick="markPaid('${i.id}')" class="badge ${i.status==='Paid'?'badge-green':'badge-red'}" style="cursor:pointer;border:none">${i.status}</button></td>
+      <td><button class="btn btn-danger" onclick="deleteInv('${i.id}')">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// PETTY CASH
+// ══════════════════════════════════════════════════════════════════════════════
+function saveFloat() {
+  db.pettyCashFloat = parseFloat(document.getElementById('petty-float').value) || 0;
+  renderPetty(); renderDashboard();
+}
+
+function addPettyCash() {
+  const date = document.getElementById('pc-date').value;
+  const amount = parseFloat(document.getElementById('pc-amount').value);
+  const desc = document.getElementById('pc-desc').value.trim();
+  const inout = document.getElementById('pc-inout').value;
+  const receipt = document.getElementById('pc-receipt').value.trim();
+  const approved = document.getElementById('pc-approved').value.trim();
+
+  if (!date || !amount || !desc) { toast('⚠️ Please fill Date, Amount, and Description'); return; }
+
+  db.pettyCash.unshift({ id: id(), date, amount, desc, inout, receipt, approved });
+  document.getElementById('pc-amount').value = '';
+  document.getElementById('pc-desc').value = '';
+  document.getElementById('pc-receipt').value = '';
+  renderPetty(); renderDashboard();
+  toast('✅ Petty cash entry added');
+}
+
+function deletePc(pid) {
+  if (!confirm('Delete this entry?')) return;
+  db.pettyCash = db.pettyCash.filter(p => p.id !== pid);
+  renderPetty(); renderDashboard();
+  toast('🗑 Deleted');
+}
+
+function renderPetty() {
+  const float = db.pettyCashFloat || 0;
+  const totalIn = db.pettyCash.filter(p => p.inout === 'In').reduce((s,p) => s+p.amount, 0);
+  const totalOut = db.pettyCash.filter(p => p.inout === 'Out').reduce((s,p) => s+p.amount, 0);
+  const balance = float + totalIn - totalOut;
+  document.getElementById('petty-float').value = float;
+  document.getElementById('petty-balance').textContent = fmt(balance);
+  document.getElementById('petty-balance').style.color = balance < 500 ? 'var(--red)' : 'var(--green-mid)';
+
+  const body = document.getElementById('pc-body');
+  if (db.pettyCash.length === 0) {
+    body.innerHTML = '';
+    document.getElementById('pc-empty').style.display = 'block';
+    return;
+  }
+  document.getElementById('pc-empty').style.display = 'none';
+
+  body.innerHTML = db.pettyCash.map(p => `
+    <tr style="background:${p.inout==='In'?'var(--green-light)':'var(--red-light)'}">
+      <td>${p.date}</td>
+      <td>${p.desc}</td>
+      <td><span class="badge ${p.inout==='In'?'badge-green':'badge-red'}">${p.inout}</span></td>
+      <td class="amount">${fmt(p.amount)}</td>
+      <td style="font-size:11px">${p.receipt||'—'}</td>
+      <td style="font-size:11px">${p.approved||'—'}</td>
+      <td><button class="btn btn-danger" onclick="deletePc('${p.id}')">✕</button></td>
+    </tr>
+  `).join('');
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// STAFF & WAGES
+// ══════════════════════════════════════════════════════════════════════════════
+function addStaff() {
+  const name = document.getElementById('staff-name').value.trim();
+  const role = document.getElementById('staff-role').value.trim();
+  const salary = parseFloat(document.getElementById('staff-salary').value) || 0;
+  const nssf = parseFloat(document.getElementById('staff-nssf').value) || 0;
+  const nhif = parseFloat(document.getElementById('staff-nhif').value) || 0;
+  const month = document.getElementById('staff-month').value;
+
+  if (!name || !month) { toast('⚠️ Please enter Staff Name and Month'); return; }
+
+  // Update existing or add new
+  const existing = db.staff.find(s => s.name === name && s.month === month);
+  if (existing) {
+    Object.assign(existing, { role, salary, nssf, nhif });
+    toast('✅ Staff record updated');
+  } else {
+    db.staff.push({ id: id(), name, role, salary, nssf, nhif, month });
+    toast('✅ Staff record added');
+  }
+  document.getElementById('staff-name').value = '';
+  document.getElementById('staff-role').value = '';
+  document.getElementById('staff-salary').value = '';
+  renderStaff();
+}
+
+function addAdvance() {
+  const date = document.getElementById('adv-date').value;
+  const name = document.getElementById('adv-name').value.trim();
+  const amount = parseFloat(document.getElementById('adv-amount').value);
+  const month = document.getElementById('adv-month').value;
+  const reason = document.getElementById('adv-reason').value.trim();
+
+  if (!name || !amount || !date) { toast('⚠️ Please fill Name, Amount, and Date'); return; }
+
+  db.advances.push({ id: id(), date, name, amount, month, reason });
+  document.getElementById('adv-amount').value = '';
+  document.getElementById('adv-reason').value = '';
+  renderStaff();
+  toast('✅ Advance logged');
+}
+
+function deleteStaff(sid) {
+  if (!confirm('Delete this staff record?')) return;
+  db.staff = db.staff.filter(s => s.id !== sid);
+  renderStaff();
+  toast('🗑 Deleted');
+}
+
+function deleteAdv(aid) {
+  if (!confirm('Delete this advance?')) return;
+  db.advances = db.advances.filter(a => a.id !== aid);
+  renderStaff();
+  toast('🗑 Deleted');
+}
+
+function renderStaff() {
+  const staffBody = document.getElementById('staff-body');
+  const advBody = document.getElementById('adv-body');
+
+  if (db.staff.length === 0) {
+    staffBody.innerHTML = '';
+    document.getElementById('staff-empty').style.display = 'block';
+  } else {
+    document.getElementById('staff-empty').style.display = 'none';
+    staffBody.innerHTML = db.staff.map(s => {
+      const advances = db.advances.filter(a => a.name === s.name && a.month === s.month).reduce((sum, a) => sum + a.amount, 0);
+      const net = s.salary - (s.nssf||0) - (s.nhif||0) - advances;
+      return `<tr>
+        <td><strong>${s.name}</strong></td>
+        <td style="font-size:11px">${s.role||'—'}</td>
+        <td style="font-size:11px">${s.month}</td>
+        <td class="amount">${fmt(s.salary)}</td>
+        <td class="amount" style="font-size:11px">${fmt(s.nssf)}</td>
+        <td class="amount" style="font-size:11px">${fmt(s.nhif)}</td>
+        <td class="amount" style="color:var(--amber)">${fmt(advances)}</td>
+        <td class="amount" style="color:var(--green-mid);font-weight:bold">${fmt(net)}</td>
+        <td><button class="btn btn-danger" onclick="deleteStaff('${s.id}')">✕</button></td>
+      </tr>`;
+    }).join('');
+  }
+
+  if (db.advances.length === 0) {
+    advBody.innerHTML = '';
+    document.getElementById('adv-empty').style.display = 'block';
+  } else {
+    document.getElementById('adv-empty').style.display = 'none';
+    advBody.innerHTML = db.advances.map(a => `
+      <tr>
+        <td>${a.date}</td>
+        <td>${a.name}</td>
+        <td class="amount" style="color:var(--amber)">${fmt(a.amount)}</td>
+        <td style="font-size:11px">${a.month||'—'}</td>
+        <td style="font-size:11px">${a.reason||'—'}</td>
+        <td><button class="btn btn-danger" onclick="deleteAdv('${a.id}')">✕</button></td>
+      </tr>
+    `).join('');
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════════════════════════════════════
+function renderDashboard() {
+  const month = document.getElementById('dash-month').value;
+  const txs = db.transactions.filter(t => !month || t.date.startsWith(month));
+
+  const revenue = txs.filter(t => t.cat === 'Revenue').reduce((s,t) => s+t.amount, 0);
+  const parts = txs.filter(t => t.cat === 'Parts').reduce((s,t) => s+t.amount, 0);
+  const expenses = txs.filter(t => t.cat === 'Expense').reduce((s,t) => s+t.amount, 0);
+  const wages = txs.filter(t => t.cat === 'Wages').reduce((s,t) => s+t.amount, 0);
+  const totalExpenses = parts + expenses + wages;
+  const net = revenue - totalExpenses;
+  const grossProfit = revenue - parts;
+  const opex = expenses + wages;
+
+  const outstanding = db.invoices.filter(i => i.status === 'Unpaid').reduce((s,i) => s+i.amount, 0);
+  const unpaidCount = db.invoices.filter(i => i.status === 'Unpaid').length;
+
+  const pcFloat = db.pettyCashFloat || 0;
+  const pcIn = db.pettyCash.filter(p => p.inout === 'In').reduce((s,p) => s+p.amount, 0);
+  const pcOut = db.pettyCash.filter(p => p.inout === 'Out').reduce((s,p) => s+p.amount, 0);
+  const pettyBal = pcFloat + pcIn - pcOut;
+
+  const revCount = txs.filter(t => t.cat === 'Revenue').length;
+
+  document.getElementById('kpi-revenue').textContent = fmt(revenue);
+  document.getElementById('kpi-revenue-sub').textContent = revCount + ' revenue transaction' + (revCount!==1?'s':'');
+  document.getElementById('kpi-expenses').textContent = fmt(totalExpenses);
+  document.getElementById('kpi-net').textContent = fmt(net);
+  document.getElementById('kpi-net-sub').textContent = net >= 0 ? '✅ Profitable' : '⚠️ Running at loss';
+  document.getElementById('kpi-outstanding').textContent = fmt(outstanding);
+  document.getElementById('kpi-outstanding-sub').textContent = unpaidCount + ' unpaid invoice' + (unpaidCount!==1?'s':'');
+  document.getElementById('kpi-petty').textContent = fmt(pettyBal);
+
+  // P&L
+  document.getElementById('pl-revenue').textContent = fmt(revenue);
+  document.getElementById('pl-parts').textContent = '(' + fmt(parts) + ')';
+  document.getElementById('pl-gross').textContent = fmt(grossProfit);
+  document.getElementById('pl-opex').textContent = '(' + fmt(expenses) + ')';
+  document.getElementById('pl-wages').textContent = '(' + fmt(wages) + ')';
+  const netEl = document.getElementById('pl-net');
+  netEl.textContent = fmt(net);
+  netEl.style.color = net >= 0 ? 'var(--green-mid)' : 'var(--red)';
+
+  // Ratios
+  const gm = revenue > 0 ? grossProfit / revenue : 0;
+  const ptr = revenue > 0 ? parts / revenue : 0;
+  const expr = revenue > 0 ? opex / revenue : 0;
+  document.getElementById('ratio-gm').textContent = (gm*100).toFixed(1) + '%';
+  document.getElementById('ratio-ptr').textContent = (ptr*100).toFixed(1) + '%';
+  document.getElementById('ratio-expr').textContent = (expr*100).toFixed(1) + '%';
+  document.getElementById('bar-gm').style.width = Math.min(gm*100, 100) + '%';
+  document.getElementById('bar-gm').style.background = gm >= 0.6 ? 'var(--green-mid)' : gm >= 0.4 ? 'var(--amber)' : 'var(--red)';
+  document.getElementById('bar-ptr').style.width = Math.min(ptr*100, 100) + '%';
+  document.getElementById('bar-ptr').style.background = ptr <= 0.35 ? 'var(--green-mid)' : ptr <= 0.5 ? 'var(--amber)' : 'var(--red)';
+  document.getElementById('bar-expr').style.width = Math.min(expr*100, 100) + '%';
+  document.getElementById('bar-expr').style.background = expr <= 0.3 ? 'var(--green-mid)' : expr <= 0.5 ? 'var(--amber)' : 'var(--red)';
+
+  // Service breakdown
+  const services = ['Full Service','Oil Change','Alignment','Balancing','Tyre Change','Puncture Repair','Suspension','Other'];
+  const svcTotals = services.map(s => ({
+    name: s,
+    total: txs.filter(t => t.cat === 'Revenue' && t.svc === s).reduce((sum,t) => sum+t.amount, 0)
+  })).filter(s => s.total > 0).sort((a,b) => b.total - a.total);
+
+  const svcEl = document.getElementById('svc-breakdown');
+  if (svcTotals.length === 0) {
+    svcEl.innerHTML = '<div class="empty" style="padding:16px"><p>No revenue data for this month.</p></div>';
+  } else {
+    const maxVal = Math.max(...svcTotals.map(s => s.total));
+    svcEl.innerHTML = svcTotals.map(s => `
+      <div class="svc-row">
+        <div class="svc-name">${s.name}</div>
+        <div class="svc-bar-wrap"><div class="svc-bar" style="width:${(s.total/maxVal*100).toFixed(1)}%"></div></div>
+        <div class="svc-amount">${fmt(s.total)}</div>
+      </div>
+    `).join('');
+  }
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// IMPORT / EXPORT
+// ══════════════════════════════════════════════════════════════════════════════
+function exportData() {
+  const data = JSON.stringify(db, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const month = document.getElementById('dash-month').value || thisMonth();
+  a.href = url;
+  a.download = 'MAT-Finance-' + month + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('💾 Data saved as JSON');
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (imported.transactions !== undefined) {
+        db = imported;
+        document.getElementById('petty-float').value = db.pettyCashFloat || 5000;
+        renderDashboard(); renderTransactions(); renderInvoices(); renderPetty(); renderStaff();
+        toast('📂 Data loaded successfully!');
+      } else {
+        toast('⚠️ Invalid file format');
+      }
+    } catch {
+      toast('⚠️ Could not read file');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+function exportCSV(type) {
+  let rows = [], headers = [], filename = '';
+
+  if (type === 'transactions') {
+    headers = ['Date','Description','Category','Payment Mode','Service','Amount (KES)','Notes'];
+    rows = db.transactions.map(t => [t.date, t.desc, t.cat, t.mode, t.svc||'', t.amount, t.notes||'']);
+    filename = 'MAT-Transactions.csv';
+  } else if (type === 'invoices') {
+    headers = ['Customer','Service','Amount','Invoice Date','Due Date','Status','Notes'];
+    rows = db.invoices.map(i => [i.customer, i.svc, i.amount, i.date, i.due||'', i.status, i.notes||'']);
+    filename = 'MAT-Invoices.csv';
+  } else if (type === 'petty') {
+    headers = ['Date','Description','In/Out','Amount','Receipt','Approved By'];
+    rows = db.pettyCash.map(p => [p.date, p.desc, p.inout, p.amount, p.receipt||'', p.approved||'']);
+    filename = 'MAT-PettyCash.csv';
+  } else if (type === 'staff') {
+    headers = ['Name','Role','Month','Salary','NSSF','NHIF','Net Pay'];
+    rows = db.staff.map(s => {
+      const advances = db.advances.filter(a => a.name === s.name && a.month === s.month).reduce((sum,a) => sum+a.amount, 0);
+      return [s.name, s.role||'', s.month, s.salary, s.nssf||0, s.nhif||0, s.salary-(s.nssf||0)-(s.nhif||0)-advances];
+    });
+    filename = 'MAT-Staff.csv';
+  }
+
+  const csv = [headers, ...rows].map(r => r.map(c => '"' + String(c).replace(/"/g,'""') + '"').join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  URL.revokeObjectURL(url);
+  toast('📥 CSV exported');
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// PDF REPORT GENERATION
+// ══════════════════════════════════════════════════════════════════════════════
+let _currentPDFDoc = null;
+
+function calcReportData(period) {
+  const selMonth = document.getElementById('dash-month').value;
+  let txs, label, dateRange;
+  if (period === 'weekly') {
+    const now = new Date();
+    const day = now.getDay();
+    const mon = new Date(now); mon.setDate(now.getDate() - (day === 0 ? 6 : day - 1));
+    const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+    const monStr = mon.toISOString().slice(0,10);
+    const sunStr = sun.toISOString().slice(0,10);
+    txs = db.transactions.filter(t => t.date >= monStr && t.date <= sunStr);
+    label = 'Weekly Report';
+    dateRange = monStr + ' to ' + sunStr;
+  } else {
+    txs = db.transactions.filter(t => !selMonth || t.date.startsWith(selMonth));
+    const d = selMonth ? new Date(selMonth + '-01') : new Date();
+    label = 'Monthly Report — ' + d.toLocaleDateString('en-KE',{month:'long',year:'numeric'});
+    dateRange = selMonth || thisMonth();
+  }
+  const revenue = txs.filter(t => t.cat==='Revenue').reduce((s,t)=>s+t.amount,0);
+  const parts   = txs.filter(t => t.cat==='Parts').reduce((s,t)=>s+t.amount,0);
+  const opex    = txs.filter(t => t.cat==='Expense').reduce((s,t)=>s+t.amount,0);
+  const wages   = txs.filter(t => t.cat==='Wages').reduce((s,t)=>s+t.amount,0);
+  const gross   = revenue - parts;
+  const net     = gross - opex - wages;
+  const gm      = revenue > 0 ? (gross/revenue*100).toFixed(1) : '0.0';
+  const ptr     = revenue > 0 ? (parts/revenue*100).toFixed(1) : '0.0';
+  const outstanding = db.invoices.filter(i=>i.status==='Unpaid').reduce((s,i)=>s+i.amount,0);
+  const unpaid  = db.invoices.filter(i=>i.status==='Unpaid');
+  const pcFloat = db.pettyCashFloat || 0;
+  const pcIn    = db.pettyCash.filter(p=>p.inout==='In').reduce((s,p)=>s+p.amount,0);
+  const pcOut   = db.pettyCash.filter(p=>p.inout==='Out').reduce((s,p)=>s+p.amount,0);
+  const pettyBal= pcFloat + pcIn - pcOut;
+  const services= ['Full Service','Oil Change','Alignment','Balancing','Tyre Change','Puncture Repair','Suspension','Other'];
+  const svcData = services.map(s=>({name:s,total:txs.filter(t=>t.cat==='Revenue'&&t.svc===s).reduce((sum,t)=>sum+t.amount,0)})).filter(s=>s.total>0).sort((a,b)=>b.total-a.total);
+  return {txs,label,dateRange,revenue,parts,opex,wages,gross,net,gm,ptr,outstanding,unpaid,pettyBal,svcData};
+}
+
+function fmtN(n) { return 'KES ' + Number(n).toLocaleString('en-KE',{minimumFractionDigits:0}); }
+
+function viewPDFReport(period) {
+  const r = calcReportData(period);
+  // Build preview
+  const previewLines = [
+    '═══════════════════════════════════════',
+    '  MOBILE AUTO TECH',
+    '  ' + r.label,
+    '  Period: ' + r.dateRange,
+    '  Generated: ' + new Date().toLocaleDateString('en-KE'),
+    '═══════════════════════════════════════',
+    '',
+    '── P&L SUMMARY ─────────────────────',
+    '  Revenue Collected   ' + fmtN(r.revenue).padStart(16),
+    '  Parts Cost          ' + ('(' + fmtN(r.parts) + ')').padStart(16),
+    '  ─────────────────────────────────',
+    '  Gross Profit        ' + fmtN(r.gross).padStart(16),
+    '  Operating Expenses  ' + ('(' + fmtN(r.opex) + ')').padStart(16),
+    '  Staff Wages         ' + ('(' + fmtN(r.wages) + ')').padStart(16),
+    '  ─────────────────────────────────',
+    '  NET PROFIT          ' + fmtN(r.net).padStart(16),
+    '',
+    '── KEY RATIOS ───────────────────────',
+    '  Gross Margin        ' + (r.gm + '%').padStart(16) + (parseFloat(r.gm)>=60?' ✅':' ⚠️'),
+    '  Parts-to-Revenue    ' + (r.ptr + '%').padStart(16) + (parseFloat(r.ptr)<=35?' ✅':' ⚠️'),
+    '',
+    '── REVENUE BY SERVICE ───────────────',
+    ...r.svcData.map(s=>'  ' + s.name.padEnd(20) + fmtN(s.total).padStart(14)),
+    r.svcData.length === 0 ? '  (no revenue recorded)' : '',
+    '',
+    '── OUTSTANDING INVOICES ─────────────',
+    '  Total Outstanding   ' + fmtN(r.outstanding).padStart(16),
+    ...r.unpaid.slice(0,8).map(i=>'  ' + i.customer.padEnd(18) + fmtN(i.amount).padStart(12)),
+    r.unpaid.length > 8 ? '  ... and ' + (r.unpaid.length-8) + ' more' : '',
+    '',
+    '── PETTY CASH ───────────────────────',
+    '  Balance             ' + fmtN(r.pettyBal).padStart(16),
+    '═══════════════════════════════════════',
+  ].filter(l => l !== undefined);
+
+  document.getElementById('pdf-modal-title').textContent = '📄 ' + r.label;
+  document.getElementById('pdf-preview').innerHTML = previewLines.map(l=>`<div>${l.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>`).join('');
+  document.getElementById('pdf-modal').classList.add('open');
+
+  // Build actual PDF
+  _buildPDF(r, period);
+}
+
+function _buildPDF(r, period) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+  const GREEN = [26,82,118];
+  const GREEN2 = [30,132,73];
+  const RED    = [192,57,43];
+  const AMBER  = [243,156,18];
+  const GREY   = [44,62,80];
+  const W = 210, M = 15;
+
+  // Header bar
+  doc.setFillColor(...GREEN);
+  doc.rect(0,0,W,28,'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(16); doc.setFont('helvetica','bold');
+  doc.text('MOBILE AUTO TECH', M, 12);
+  doc.setFontSize(11); doc.setFont('helvetica','normal');
+  doc.text(r.label, M, 20);
+  doc.setFontSize(8);
+  doc.text('Period: ' + r.dateRange + '   |   Generated: ' + new Date().toLocaleDateString('en-KE'), M, 26);
+
+  let y = 36;
+
+  // P&L Section
+  doc.setFillColor(...GREY);
+  doc.rect(M,y,W-2*M,7,'F');
+  doc.setTextColor(255,255,255); doc.setFontSize(9); doc.setFont('helvetica','bold');
+  doc.text('P&L SUMMARY', M+3, y+5);
+  y += 9;
+
+  const plRows = [
+    ['Revenue Collected', fmtN(r.revenue), false],
+    ['Parts Cost', '(' + fmtN(r.parts) + ')', false],
+    ['Gross Profit', fmtN(r.gross), true],
+    ['Operating Expenses', '(' + fmtN(r.opex) + ')', false],
+    ['Staff Wages', '(' + fmtN(r.wages) + ')', false],
+    ['NET PROFIT', fmtN(r.net), true],
+  ];
+  plRows.forEach(([label, val, bold], i) => {
+    if (i % 2 === 0) { doc.setFillColor(242,243,244); doc.rect(M,y,W-2*M,7,'F'); }
+    doc.setTextColor(...(bold ? GREEN2 : [0,0,0]));
+    doc.setFont('helvetica', bold ? 'bold' : 'normal');
+    doc.setFontSize(9);
+    doc.text(label, M+3, y+5);
+    doc.text(val, W-M-3, y+5, {align:'right'});
+    if (bold) { doc.setDrawColor(200,200,200); doc.line(M,y,W-M,y); }
+    y += 7;
+  });
+  y += 4;
+
+  // KPI Row
+  const kpis = [
+    ['GROSS MARGIN', r.gm+'%', parseFloat(r.gm)>=60?GREEN2:RED],
+    ['PARTS RATIO', r.ptr+'%', parseFloat(r.ptr)<=35?GREEN2:RED],
+    ['OUTSTANDING', fmtN(r.outstanding), AMBER],
+    ['PETTY CASH', fmtN(r.pettyBal), GREEN],
+  ];
+  const kw = (W-2*M-9)/4;
+  kpis.forEach(([kl, kv, kc], ki) => {
+    const kx = M + ki*(kw+3);
+    doc.setFillColor(...kc);
+    doc.rect(kx, y, kw, 14, 'F');
+    doc.setTextColor(255,255,255);
+    doc.setFontSize(7); doc.setFont('helvetica','bold');
+    doc.text(kl, kx+kw/2, y+5, {align:'center'});
+    doc.setFontSize(9);
+    doc.text(kv, kx+kw/2, y+11, {align:'center'});
+  });
+  y += 18;
+
+  // Revenue by Service
+  if (r.svcData.length > 0) {
+    doc.setFillColor(...GREY);
+    doc.rect(M,y,W-2*M,7,'F');
+    doc.setTextColor(255,255,255); doc.setFontSize(9); doc.setFont('helvetica','bold');
+    doc.text('REVENUE BY SERVICE', M+3, y+5);
+    y += 9;
+    const maxSvc = r.svcData[0].total;
+    r.svcData.forEach((s, i) => {
+      if (i % 2 === 0) { doc.setFillColor(242,243,244); doc.rect(M,y,W-2*M,7,'F'); }
+      doc.setTextColor(0,0,0); doc.setFont('helvetica','normal'); doc.setFontSize(9);
+      doc.text(s.name, M+3, y+5);
+      const barW = Math.max(1, (s.total/maxSvc)*(W-2*M-70));
+      doc.setFillColor(...GREEN2);
+      doc.rect(M+55, y+2, barW, 3, 'F');
+      doc.text(fmtN(s.total), W-M-3, y+5, {align:'right'});
+      y += 7;
+    });
+    y += 4;
+  }
+
+  // Outstanding Invoices
+  if (r.unpaid.length > 0) {
+    doc.setFillColor(...GREY);
+    doc.rect(M,y,W-2*M,7,'F');
+    doc.setTextColor(255,255,255); doc.setFontSize(9); doc.setFont('helvetica','bold');
+    doc.text('OUTSTANDING INVOICES', M+3, y+5);
+    y += 9;
+    const todayStr2 = today();
+    r.unpaid.slice(0,10).forEach((inv, i) => {
+      const overdue = inv.due && inv.due < todayStr2;
+      if (i % 2 === 0) { doc.setFillColor(overdue?[250,219,216]:[242,243,244]); doc.rect(M,y,W-2*M,7,'F'); }
+      doc.setTextColor(...(overdue ? RED : [0,0,0]));
+      doc.setFont('helvetica', overdue ? 'bold' : 'normal'); doc.setFontSize(8);
+      doc.text(inv.customer, M+3, y+5);
+      doc.text(inv.svc||'—', M+55, y+5);
+      doc.text(inv.due||'—', M+100, y+5);
+      doc.text(fmtN(inv.amount), W-M-3, y+5, {align:'right'});
+      if (overdue) { doc.setFontSize(7); doc.text('OVERDUE', M+130, y+5); }
+      y += 7;
+    });
+    if (r.unpaid.length > 10) { doc.setFontSize(8); doc.setTextColor(...GREY); doc.text('... and ' + (r.unpaid.length-10) + ' more', M+3, y+5); y+=7; }
+    y += 4;
+  }
+
+  // Footer
+  doc.setFillColor(...GREEN);
+  doc.rect(0, 287, W, 10, 'F');
+  doc.setTextColor(255,255,255); doc.setFontSize(7); doc.setFont('helvetica','normal');
+  doc.text('Mobile Auto Tech Finance Tracker  |  Confidential  |  ' + new Date().toLocaleDateString('en-KE'), W/2, 293, {align:'center'});
+
+  _currentPDFDoc = doc;
+}
+
+function downloadCurrentPDF() {
+  if (!_currentPDFDoc) { toast('⚠️ Generate a report first'); return; }
+  const month = document.getElementById('dash-month').value || thisMonth();
+  _currentPDFDoc.save('MAT-Report-' + month + '.pdf');
+  toast('📥 PDF downloaded');
+}
+
+function viewPettyCashPDF() {
+  const pcFloat = db.pettyCashFloat || 0;
+  const totalIn  = db.pettyCash.filter(p=>p.inout==='In').reduce((s,p)=>s+p.amount,0);
+  const totalOut = db.pettyCash.filter(p=>p.inout==='Out').reduce((s,p)=>s+p.amount,0);
+  const balance  = pcFloat + totalIn - totalOut;
+  const entries  = [...db.pettyCash].sort((a,b)=>a.date.localeCompare(b.date));
+
+  // Build preview
+  const previewLines = [
+    '═══════════════════════════════════════',
+    '  MOBILE AUTO TECH',
+    '  Petty Cash Report',
+    '  Generated: ' + new Date().toLocaleDateString('en-KE'),
+    '═══════════════════════════════════════',
+    '',
+    '── SUMMARY ──────────────────────────',
+    '  Opening Float       ' + fmtN(pcFloat).padStart(16),
+    '  Total In            ' + fmtN(totalIn).padStart(16),
+    '  Total Out           ' + ('(' + fmtN(totalOut) + ')').padStart(16),
+    '  ─────────────────────────────────',
+    '  BALANCE             ' + fmtN(balance).padStart(16),
+    '',
+    '── TRANSACTION LOG ──────────────────',
+    ...entries.map(p => '  ' + p.date + '  ' + (p.inout==='In'?'IN ':'OUT') + '  ' + fmtN(p.amount).padStart(12) + '  ' + p.desc.slice(0,22)),
+    entries.length === 0 ? '  (no entries recorded)' : '',
+    '═══════════════════════════════════════',
+  ];
+
+  document.getElementById('pdf-modal-title').textContent = '💵 Petty Cash Report';
+  document.getElementById('pdf-preview').innerHTML = previewLines.map(l=>`<div>${l.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</div>`).join('');
+  document.getElementById('pdf-modal').classList.add('open');
+
+  // Build PDF
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation:'portrait', unit:'mm', format:'a4' });
+  const GREEN = [26,82,118], GREEN2 = [30,132,73], RED = [192,57,43], W = 210, M = 15;
+
+  doc.setFillColor(...GREEN);
+  doc.rect(0,0,W,28,'F');
+  doc.setTextColor(255,255,255);
+  doc.setFontSize(16); doc.setFont('helvetica','bold');
+  doc.text('MOBILE AUTO TECH', M, 12);
+  doc.setFontSize(11); doc.setFont('helvetica','normal');
+  doc.text('Petty Cash Register Report', M, 20);
+  doc.setFontSize(8);
+  doc.text('Generated: ' + new Date().toLocaleDateString('en-KE'), M, 26);
+
+  let y = 36;
+
+  // Summary box
+  const sumRows = [
+    ['Opening Float', fmtN(pcFloat), false],
+    ['Total In (Replenishments)', fmtN(totalIn), false],
+    ['Total Out (Expenses)', '(' + fmtN(totalOut) + ')', false],
+    ['CLOSING BALANCE', fmtN(balance), true],
+  ];
+  doc.setFillColor(44,62,80);
+  doc.rect(M,y,W-2*M,7,'F');
+  doc.setTextColor(255,255,255); doc.setFontSize(9); doc.setFont('helvetica','bold');
+  doc.text('PETTY CASH SUMMARY', M+3, y+5);
+  y += 9;
+  sumRows.forEach(([label, val, bold], i) => {
+    if (i%2===0) { doc.setFillColor(242,243,244); doc.rect(M,y,W-2*M,7,'F'); }
+    doc.setTextColor(...(bold ? GREEN2 : [0,0,0]));
+    doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(9);
+    doc.text(label, M+3, y+5);
+    doc.text(val, W-M-3, y+5, {align:'right'});
+    y += 7;
+  });
+  y += 6;
+
+  // Transaction table
+  if (entries.length > 0) {
+    doc.setFillColor(44,62,80);
+    doc.rect(M,y,W-2*M,7,'F');
+    doc.setTextColor(255,255,255); doc.setFontSize(9); doc.setFont('helvetica','bold');
+    doc.text('TRANSACTION LOG', M+3, y+5);
+    y += 9;
+
+    doc.autoTable({
+      startY: y,
+      margin: { left: M, right: M },
+      head: [['Date','Description','In/Out','Amount (KES)','Receipt','Approved By']],
+      body: entries.map(p=>[p.date, p.desc, p.inout, fmtN(p.amount), p.receipt||'—', p.approved||'—']),
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: GREEN2, textColor: 255, fontStyle: 'bold' },
+      alternateRowStyles: { fillColor: [242,243,244] },
+      columnStyles: {
+        0:{cellWidth:22}, 1:{cellWidth:55}, 2:{cellWidth:16},
+        3:{cellWidth:32,halign:'right'}, 4:{cellWidth:22}, 5:{cellWidth:28}
+      },
+      didParseCell: (data) => {
+        if (data.section==='body' && data.column.index===2) {
+          data.cell.styles.textColor = data.cell.raw==='In' ? GREEN2 : RED;
+          data.cell.styles.fontStyle = 'bold';
+        }
+      }
+    });
+  }
+
+  // Footer
+  doc.setFillColor(...GREEN);
+  doc.rect(0,287,W,10,'F');
+  doc.setTextColor(255,255,255); doc.setFontSize(7); doc.setFont('helvetica','normal');
+  doc.text('Mobile Auto Tech Finance Tracker  |  Petty Cash  |  Confidential', W/2, 293, {align:'center'});
+
+  _currentPDFDoc = doc;
+}
+
+function exportReport() {
+  const month = document.getElementById('dash-month').value;
+  const txs = db.transactions.filter(t => !month || t.date.startsWith(month));
+  const revenue = txs.filter(t => t.cat === 'Revenue').reduce((s,t) => s+t.amount, 0);
+  const parts = txs.filter(t => t.cat === 'Parts').reduce((s,t) => s+t.amount, 0);
+  const expenses = txs.filter(t => t.cat === 'Expense').reduce((s,t) => s+t.amount, 0);
+  const wages = txs.filter(t => t.cat === 'Wages').reduce((s,t) => s+t.amount, 0);
+  const net = revenue - parts - expenses - wages;
+
+  const services = ['Full Service','Oil Change','Alignment','Balancing','Tyre Change','Puncture Repair','Suspension','Other'];
+  const svcRows = services.map(s => [s, txs.filter(t => t.cat==='Revenue'&&t.svc===s).reduce((sum,t)=>sum+t.amount,0)]).filter(r => r[1] > 0);
+
+  const rows = [
+    ['MAT FINANCE REPORT — ' + (month || 'All Time')],
+    ['Generated:', new Date().toLocaleDateString()],
+    [''],
+    ['P&L SUMMARY',''],
+    ['Revenue', revenue],
+    ['Parts Cost', parts],
+    ['Gross Profit', revenue - parts],
+    ['Operating Expenses', expenses],
+    ['Staff Wages', wages],
+    ['NET PROFIT', net],
+    [''],
+    ['REVENUE BY SERVICE',''],
+    ...svcRows,
+    [''],
+    ['OUTSTANDING INVOICES',''],
+    ...db.invoices.filter(i => i.status === 'Unpaid').map(i => [i.customer + ' (' + i.svc + ')', i.amount])
+  ];
+
+  const csv = rows.map(r => r.map(c => '"' + String(c).replace(/"/g,'""') + '"').join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'MAT-Report-' + (month||'all') + '.csv'; a.click();
+  URL.revokeObjectURL(url);
+  toast('📄 Report exported');
+}
+</script>
+</body>
+</html>

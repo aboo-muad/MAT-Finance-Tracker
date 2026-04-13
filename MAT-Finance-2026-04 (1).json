@@ -1,0 +1,74 @@
+{
+  "transactions": [
+    {
+      "id": "mnw91y0kbtu9",
+      "date": "2026-04-11",
+      "amount": 1500,
+      "desc": "Diagnosis Charges",
+      "cat": "Revenue",
+      "mode": "M-Pesa",
+      "svc": "Other",
+      "notes": "Diagnosis"
+    }
+  ],
+  "invoices": [],
+  "pettyCash": [
+    {
+      "id": "mnw8ziqszwgq",
+      "date": "2026-04-09",
+      "amount": 3500,
+      "desc": "Oil Filter Cup 9AE2004",
+      "inout": "Out",
+      "receipt": "105438",
+      "approved": "Mahfudh"
+    },
+    {
+      "id": "mnw8xqp26bjv",
+      "date": "2026-04-09",
+      "amount": 3300,
+      "desc": "Magnetic Pickup Tool",
+      "inout": "Out",
+      "receipt": "105436",
+      "approved": "Mahfudh"
+    },
+    {
+      "id": "mnw8wx9ekks1",
+      "date": "2026-04-09",
+      "amount": 10000,
+      "desc": "Brake Piston Separator",
+      "inout": "Out",
+      "receipt": "105436",
+      "approved": "Mahfudh"
+    },
+    {
+      "id": "mnw8w6hb32g2",
+      "date": "2026-04-09",
+      "amount": 3200,
+      "desc": "Oil Filter Wrench 64.5mm",
+      "inout": "Out",
+      "receipt": "105436",
+      "approved": "Mahfudh"
+    },
+    {
+      "id": "mnw8r9a8rdxa",
+      "date": "2026-04-08",
+      "amount": 33000,
+      "desc": "Diagnosis Software plus OBD dongle",
+      "inout": "Out",
+      "receipt": "",
+      "approved": "Mahfudh"
+    },
+    {
+      "id": "mnw8q2cta6f1",
+      "date": "2026-04-07",
+      "amount": 16500,
+      "desc": "Diagnosis Tablet",
+      "inout": "Out",
+      "receipt": "1011",
+      "approved": "Mahfudh"
+    }
+  ],
+  "staff": [],
+  "advances": [],
+  "pettyCashFloat": 69500
+}
